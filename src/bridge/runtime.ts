@@ -57,7 +57,9 @@ export async function runBridge(executable: string, args: string[], base: string
   // The actual runtime is the verified copy of the same bundled CLI and peers.
   const child = spawn(executable, args, { env: environment, windowsHide: true, stdio: ['pipe', 'pipe', 'inherit'] });
   const exit = new Promise<number>(resolve => { child.once('error', () => resolve(1)); child.once('close', code => resolve(code ?? 1)); });
-  if (!args.includes('app-server') || !Number.isSafeInteger(desktopPid) || desktopPid <= 0) {
+  // Startup policy reads and sign-outs exit after one JSON document; they must
+  // finish before the desktop's long-lived executor and control session exist.
+  if (!args.includes('app-server') || args.includes('--print-startup-config') || !Number.isSafeInteger(desktopPid) || desktopPid <= 0) {
     process.stdin.pipe(child.stdin); child.stdout.pipe(process.stdout);
     const result = await exit; process.stdin.unpipe(child.stdin); process.stdin.pause(); return result;
   }
